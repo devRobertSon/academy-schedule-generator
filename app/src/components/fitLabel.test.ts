@@ -9,7 +9,9 @@ describe('defaultHiddenIds — 수학 교과는 공통수학2까지만 기본 �
     const cs = defaultStore().courses;
     const hidden = defaultHiddenIds(cs).map((id) => cs.find((c) => c.id === id)!);
     const gyoNames = hidden.filter((c) => c.track === '공통' && (c.lane ?? '교과') === '교과').map((c) => c.name);
-    expect(gyoNames).toEqual(['대수', '미적분Ⅰ', '확률과 통계', '미적분Ⅱ', '기하']);
+    expect(gyoNames).toEqual(['대수', '미적분Ⅰ', '확률과 통계', '미적분Ⅱ', '기하', '생명과학', '지구과학']); // 수학은 공통수학2까지, 과학은 통합과학까지 기본 표시
+    const sciVisible = cs.filter((c) => c.track === '공통' && c.subject === '과학' && !hidden.some((h) => h.id === c.id)).map((c) => c.name);
+    expect(sciVisible.slice(-3)).toEqual(['물리', '화학', '통합과학']); // 과학 교과 순서: 물리 → 화학 → 통합과학
   });
   it('기본심화·심화 레인의 13과목은 모두 접혀 있다(+로 레인을 열고 끌어다 넣음)', () => {
     const cs = defaultStore().courses;

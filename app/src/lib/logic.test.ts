@@ -85,10 +85,15 @@ describe('남은 과목 — 중1 6월 영재학교(전 과정 남음)', () => {
     expect(remainingCourses(courses, '영재학교', atIdx).length).toBe(expected);
     expect(remainingCourses(courses, '과학고', atIdx).map((e) => e.course.name)).toContain('심화 수학 1'); // 전체는 어느 학교에서도
   });
-  it('파이널 수학·과학·KMO는 중3 6월에 끝나고, 파이널 면접은 중3 7월 한 달', () => {
-    for (const id of ['yj_final_math', 'yj_final_sci', 'yj_kmo_algebra', 'yj_kmo_geometry', 'yj_kmo_number', 'yj_kmo_combi']) {
+  it('파이널 수학·과학은 중3 6월에, KMO는 중2 12월에 끝나고, 파이널 면접은 중3 7월 한 달', () => {
+    for (const id of ['yj_final_math', 'yj_final_sci']) {
       expect(byId(id).end).toEqual({ grade: '중3', month: 6 });
     }
+    for (const id of ['yj_kmo_algebra', 'yj_kmo_geometry', 'yj_kmo_number', 'yj_kmo_combi']) {
+      expect(byId(id).start).toEqual({ grade: '중2', month: 7 });
+      expect(byId(id).end).toEqual({ grade: '중2', month: 12 });
+    }
+    expect(byId('yj_final_math').start).toEqual({ grade: '중2', month: 1 }); // 중3 1월(= 중2 학년도 1월)부터
     expect(byId('yj_final_interview')).toMatchObject({ subject: '면접', start: { grade: '중3', month: 7 }, end: { grade: '중3', month: 7 } });
   });
   it('과학고 파이널 면담(9월~10월 중순)·면접(10월 중순~11월 중순)은 면접 과목', () => {
@@ -124,8 +129,8 @@ describe('교과 블록 배치(gyoLaneLayout) — 중2 9월', () => {
     const lane = gyoLaneLayout(courses, '수학', PROGRESS.mathCurrent, atIdx, {}, '교과');
     expect(lane.map((e) => e.course.name).slice(0, 3)).toEqual(['공통수학1', '공통수학2', '대수']);
     expect(lane[0].startIdx).toBe(42);
-    expect(lane[0].endIdx).toBe(47.5); // 6개월 = 42 ~ 48(배타)
-    expect(lane[1].startIdx).toBe(48); // 바로 뒤에 붙음(일렬)
+    expect(lane[0].endIdx).toBe(46.5); // 고등 수학 5개월 = 42 ~ 47(배타)
+    expect(lane[1].startIdx).toBe(47); // 바로 뒤에 붙음(일렬)
     expect(lane[0].current).toBe(true);
     expect(lane.map((e) => e.course.name)).not.toContain('중3-2학기');
   });

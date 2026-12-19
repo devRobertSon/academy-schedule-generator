@@ -145,10 +145,9 @@ export function gyoSeqIndex(c: Course): number {
   if (c.track !== '공통') return -1;
   if (c.subject === '수학') return MATH_GYO_SEQUENCE.indexOf(c.name);
   if (c.subject === '과학') {
-    // 물리·화학 블록은 진도 목록의 '물리학/화학' 한 칸에 함께 대응
-    if (c.name === '물리' || c.name === '화학' || c.name === '물리학' || c.name === '물리학/화학') {
-      return SCI_GYO_SEQUENCE.indexOf('물리학/화학');
-    }
+    // 예전 이름 호환: '물리학' → 물리, '물리학/화학' → 화학(두 과목 끝)
+    if (c.name === '물리학') return SCI_GYO_SEQUENCE.indexOf('물리');
+    if (c.name === '물리학/화학') return SCI_GYO_SEQUENCE.indexOf('화학');
     return SCI_GYO_SEQUENCE.indexOf(c.name);
   }
   return -1;
@@ -201,7 +200,8 @@ export function gyoLaneLayout(
     const base = acc;
     acc += dur;
     const wanted = base + (shifts[c.id] ?? 0);
-    const startIdx = Math.max(atIdx, Math.min(60 - dur, wanted));
+    // 오늘보다 앞으로는 못 가고, 로드맵 끝을 넘는 블록은 그대로 뒤로 이어진다(화면에서는 잘려서 안 보임 — 끝에 쌓이지 않게)
+    const startIdx = Math.max(atIdx, wanted);
     return { course: c, startIdx, endIdx: startIdx + dur - 0.5, shift: startIdx - base, current: byProgress && seq === currentIdx };
   });
 }

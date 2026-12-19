@@ -312,11 +312,14 @@ export default function RemainingRoadmap({
     return seq < sciCurrent;
   };
   const hiddenIds = new Set(hiddenCourses.map((c) => c.id));
+  // '전체' 특화 중, 이 학교에 같은 이름의 전용 과정이 있으면(예: 과학고의 탐구력 수학) 후보에서 뺀다 — 중복 방지
+  const hasTrackTwin = (c: Course) =>
+    c.track === '전체' && [...courses, ...hiddenCourses].some((x) => x.id !== c.id && x.track === track && x.name === c.name);
   const addable: Addable[] = [
     ...hiddenCourses.map((c) => ({ c, seq: gyoSeqIndex(c) })).filter(({ c }) => {
       if (c.track === '공통' && c.subject === '수학') return MATH_LANES.indexOf(mathLaneOf(c)) < visibleLaneCount; // 아직 열지 않은 레인 제외
       if (c.track === '공통') return true;
-      return forTrack(c, track);
+      return forTrack(c, track) && !hasTrackTwin(c);
     }),
     ...courses
       .filter((c) => !hiddenIds.has(c.id) && !forced.includes(c.id))
