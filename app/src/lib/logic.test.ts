@@ -64,15 +64,18 @@ describe('남은 과목(remainingCourses) — 중2 9월 영재학교', () => {
   it('완료된 창의력 수학 1단계는 제외되고, 영재학교 특강(천체 8~9월 진행중·유전 10~11월 예정)은 남는다', () => {
     expect(courseStatus(byId('yj_chang1'), atIdx)).toBe('완료');
     expect(names).not.toContain('창의력 수학 1단계');
-    expect(courseStatus(byId('yj_physchem_sp'), atIdx)).toBe('완료'); // 중2 7~8월
-    expect(courseStatus(byId('yj_astro_sp'), atIdx)).toBe('진행중'); // 중2 8~9월
-    expect(courseStatus(byId('yj_genetics_sp'), atIdx)).toBe('예정'); // 중2 10~11월
+    expect(courseStatus(byId('yj_physchem_sp'), atIdx)).toBe('완료'); // 중2 7월~8월 중순
+    expect(courseStatus(byId('yj_astro_sp'), atIdx)).toBe('진행중'); // 중2 8월 중순~9월
+    expect(courseStatus(byId('yj_genetics_sp'), atIdx)).toBe('예정'); // 중2 10월 중순~11월
     expect(names).toContain('천체 특강');
     expect(names).toContain('유전 특강');
-    // 과학고 전용 특강은 과학고 기간(물리화학 중3 1~2월, 천체 중3 3~4월, 유전 중3 5~6월)
-    expect(byId('sg_physchem_sp')).toMatchObject({ start: { grade: '중2', month: 1 }, end: { grade: '중2', month: 2 } });
-    expect(byId('sg_astro_sp')).toMatchObject({ start: { grade: '중3', month: 3 }, end: { grade: '중3', month: 4 } });
-    expect(byId('sg_genetics_sp')).toMatchObject({ start: { grade: '중3', month: 5 }, end: { grade: '중3', month: 6 } });
+    // 영재학교 특강은 중순 단위로 이어진다: 물화특강 끝(8월 중순) = 천체 시작
+    expect(shiftedRange(byId('yj_physchem_sp'), 0).endIdx + 0.5).toBe(shiftedRange(byId('yj_astro_sp'), 0).startIdx);
+    expect(byId('yj_physchem_sp').short).toBe('물화특강');
+    // 과학고 전용 특강은 과학고 기간(물리화학 중3 1월~2월 중순, 천체 2월 중순~3월, 유전 4월 중순~5월)
+    expect(byId('sg_physchem_sp')).toMatchObject({ start: { grade: '중2', month: 1 }, end: { grade: '중2', month: 2, half: true } });
+    expect(byId('sg_astro_sp')).toMatchObject({ start: { grade: '중2', month: 2, half: true }, end: { grade: '중3', month: 3 } });
+    expect(byId('sg_genetics_sp')).toMatchObject({ start: { grade: '중3', month: 4, half: true }, end: { grade: '중3', month: 5 } });
   });
   it('KMO 4과목이 모두 남는다', () => {
     expect(names).toEqual(expect.arrayContaining(['KMO 대수', 'KMO 기하', 'KMO 정수', 'KMO 조합']));

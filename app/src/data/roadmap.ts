@@ -127,6 +127,8 @@ export const MATH_LANE_LABELS: Record<MathLane, string> = { 교과: '수학 교�
 export interface Course {
   id: string;
   name: string;
+  /** 블록이 좁아 이름이 다 안 들어갈 때 쓰는 줄임말(예: '물화특강'). 없으면 마지막 단어 */
+  short?: string;
   track: CourseTrack; // 목표 학교 | '공통'(교과) | '전체'(모든 학교의 특화)
   subject: Subject;
   type: CourseType;
@@ -179,13 +181,13 @@ export const TRACK_COURSES: Course[] = [
     start: { grade: '중2', month: 1 }, end: { grade: '중2', month: 2 }, schedule: [{ day: '금', start: '18:00', end: '20:00' }] },
   { id: 'yj_final_sci', name: '영재학교 파이널 과학', track: '영재학교', subject: '과학', type: '영재학교입시',
     start: { grade: '중3', month: 3 }, end: { grade: '중3', month: 6 }, schedule: [{ day: '토', start: '14:00', end: '17:00' }] },
-  // 영재학교 · 특강 (물리화학 사고력 중2 7~8월, 천체 중2 8~9월, 유전 중2 10~11월) — 기본 로드맵에 표시
-  { id: 'yj_physchem_sp', name: '물리화학 사고력 특강', track: '영재학교', subject: '과학', type: '영재학교입시',
-    start: { grade: '중2', month: 7 }, end: { grade: '중2', month: 8 }, schedule: [{ day: '일', start: '10:00', end: '13:00' }] },
+  // 영재학교 · 특강 (물리화학 사고력 중2 7월~8월 중순, 천체 중2 8월 중순~9월, 유전 중2 10월 중순~11월) — 기본 로드맵에 표시
+  { id: 'yj_physchem_sp', name: '물리화학 사고력 특강', short: '물화특강', track: '영재학교', subject: '과학', type: '영재학교입시',
+    start: { grade: '중2', month: 7 }, end: { grade: '중2', month: 8, half: true }, schedule: [{ day: '일', start: '10:00', end: '13:00' }] },
   { id: 'yj_astro_sp', name: '천체 특강', track: '영재학교', subject: '과학', type: '영재학교입시',
-    start: { grade: '중2', month: 8 }, end: { grade: '중2', month: 9 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
+    start: { grade: '중2', month: 8, half: true }, end: { grade: '중2', month: 9 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
   { id: 'yj_genetics_sp', name: '유전 특강', track: '영재학교', subject: '과학', type: '영재학교입시',
-    start: { grade: '중2', month: 10 }, end: { grade: '중2', month: 11 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
+    start: { grade: '중2', month: 10, half: true }, end: { grade: '중2', month: 11 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
   // 영재학교 · 면접 (중3 7월, 특화 면접 레인)
   { id: 'yj_final_interview', name: '영재학교 파이널 면접', track: '영재학교', subject: '면접', type: '영재학교입시',
     start: { grade: '중3', month: 7 }, end: { grade: '중3', month: 7 }, schedule: [{ day: '월', start: '18:00', end: '20:00' }, { day: '목', start: '18:00', end: '20:00' }] },
@@ -214,7 +216,7 @@ export const TRACK_COURSES: Course[] = [
     start: { grade: '중2', month: 7 }, end: { grade: '중2', month: 8 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
   { id: 'yj_genetics', name: '유전 특강', track: '전체', subject: '과학', type: '영재학교입시',
     start: { grade: '중2', month: 10 }, end: { grade: '중2', month: 11 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
-  { id: 'yj_phys_chem_review', name: '물리화학 사고력 특강', track: '전체', subject: '과학', type: '영재학교입시',
+  { id: 'yj_phys_chem_review', name: '물리화학 사고력 특강', short: '물화특강', track: '전체', subject: '과학', type: '영재학교입시',
     start: { grade: '중3', month: 9 }, end: { grade: '중3', month: 10 }, schedule: [{ day: '일', start: '10:00', end: '13:00' }] },
   // 과학고 · 수학 (창의력 수학 1단계 중2 7월~중3 2월, 2단계 중3 1~6월. 탐구력 수학은 위 '전체' 과정이 과학고 기본)
   { id: 'sg_chang1', name: '창의력 수학 1단계', track: '과학고', subject: '수학', type: '과학고입시',
@@ -226,13 +228,13 @@ export const TRACK_COURSES: Course[] = [
   // 과학고 · 과학 (중3 7~8월 중등심화과학: 과학고는 기본 로드맵, 그 외 학교는 추가 과목의 특화 과학에서 넣음)
   { id: 'sg_mid_adv_sci', name: '중등심화과학 (중3 7~8월)', track: '전체', subject: '과학', type: '과학고입시', defaultTracks: ['과학고'],
     start: { grade: '중3', month: 7 }, end: { grade: '중3', month: 8 }, schedule: [{ day: '수', start: '17:00', end: '19:00' }] },
-  // 과학고 · 특강 (물리화학 사고력 중3 1~2월[=중2 1~2월], 천체 중3 3~4월, 유전 중3 5~6월) — 기본 로드맵에 표시
-  { id: 'sg_physchem_sp', name: '물리화학 사고력 특강', track: '과학고', subject: '과학', type: '과학고입시',
-    start: { grade: '중2', month: 1 }, end: { grade: '중2', month: 2 }, schedule: [{ day: '일', start: '10:00', end: '13:00' }] },
+  // 과학고 · 특강 (물리화학 사고력 중3 1월~2월 중순[=중2 1월~2월 중순], 천체 중3 2월 중순~3월, 유전 중3 4월 중순~5월) — 기본 로드맵에 표시
+  { id: 'sg_physchem_sp', name: '물리화학 사고력 특강', short: '물화특강', track: '과학고', subject: '과학', type: '과학고입시',
+    start: { grade: '중2', month: 1 }, end: { grade: '중2', month: 2, half: true }, schedule: [{ day: '일', start: '10:00', end: '13:00' }] },
   { id: 'sg_astro_sp', name: '천체 특강', track: '과학고', subject: '과학', type: '과학고입시',
-    start: { grade: '중3', month: 3 }, end: { grade: '중3', month: 4 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
+    start: { grade: '중2', month: 2, half: true }, end: { grade: '중3', month: 3 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
   { id: 'sg_genetics_sp', name: '유전 특강', track: '과학고', subject: '과학', type: '과학고입시',
-    start: { grade: '중3', month: 5 }, end: { grade: '중3', month: 6 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
+    start: { grade: '중3', month: 4, half: true }, end: { grade: '중3', month: 5 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
   { id: 'sg_hs_sci_review', name: '고등과학 총정리', track: '과학고', subject: '과학', type: '과학고내신',
     start: { grade: '중3', month: 12 }, end: { grade: '중3', month: 2 }, schedule: [{ day: '일', start: '13:00', end: '16:00' }] },
   // 과학고 · 면접 (특화 면접 레인) — 파이널 면담 9월~10월 중순, 파이널 면접 10월 중순~11월 중순

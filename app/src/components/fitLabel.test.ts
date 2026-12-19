@@ -68,6 +68,10 @@ describe('fitLabel', () => {
     expect(fitLabel('영재학교 파이널 면접', COL_W, BAR_H)).toMatchObject({ lines: ['면접'], abbreviated: true });
     expect(fitLabel('과학고 파이널 면담', 1.5 * COL_W, BAR_H)).toMatchObject({ lines: ['면담'], abbreviated: true });
   });
+  it('과정에 줄임말(short)이 있으면 마지막 단어 대신 그것을 쓴다 (물리화학 사고력 특강 → 물화특강)', () => {
+    expect(fitLabel('물리화학 사고력 특강', 1.5 * COL_W, BAR_H)).toMatchObject({ lines: ['특강'], abbreviated: true });
+    expect(fitLabel('물리화학 사고력 특강', 1.5 * COL_W, BAR_H, '물화특강')).toMatchObject({ lines: ['물화특강'], abbreviated: true });
+  });
   it('공백 없는 긴 이름은 가운데에서 두 줄로 나눈다', () => {
     const r = fitLabel('중등심화과학', 2 * COL_W, BAR_H);
     expect(r.lines).toEqual(['중등심', '화과학']);
