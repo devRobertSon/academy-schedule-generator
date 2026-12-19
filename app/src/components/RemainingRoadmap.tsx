@@ -63,7 +63,7 @@ interface FitLabel {
  * 블록 안에 과목 이름 맞추기:
  * 1) 한 줄(13→10px) → 2) 두 줄로 나눠서(12→8px) → 3) 마지막 단어만(면접·면담 등, 11→8px)
  */
-export function fitLabel(name: string, w: number, h: number): FitLabel {
+export function fitLabel(name: string, w: number, h: number, shortName?: string): FitLabel {
   const avail = w - 8;
   for (let fs = 13; fs >= 10; fs -= 0.5) {
     if (estTextWidth(name, fs) <= avail) return { lines: [name], fontSize: fs, abbreviated: false };
@@ -87,9 +87,9 @@ export function fitLabel(name: string, w: number, h: number): FitLabel {
       }
     }
   }
-  // 줄임말: 마지막 단어(예: '과학고 파이널 면접' → '면접')
+  // 줄임말: 과정에 정한 줄임말(예: '물화특강') > 마지막 단어(예: '과학고 파이널 면접' → '면접')
   const words = name.trim().split(/\s+/);
-  const short = words.length > 1 ? words[words.length - 1] : name;
+  const short = shortName ?? (words.length > 1 ? words[words.length - 1] : name);
   for (let fs = 11; fs >= 8; fs -= 0.5) {
     if (estTextWidth(short, fs) <= avail) return { lines: [short], fontSize: fs, abbreviated: true };
   }
@@ -545,7 +545,7 @@ export default function RemainingRoadmap({
     const yTop = laneTop + b.level * ROW_H;
     const sel = selected === b.id;
     const active = move?.id === b.id || resize?.id === b.id;
-    const label = fitLabel(b.course.name, w, BAR_H);
+    const label = fitLabel(b.course.name, w, BAR_H, b.course.short);
     return (
       <g key={b.id} data-bar="1">
         <rect
@@ -578,7 +578,7 @@ export default function RemainingRoadmap({
     const w = (vEnd - vStart) * COL_W;
     const yTop = laneTop + b.level * ROW_H;
     const sel = selected === b.id;
-    const { lines, fontSize } = fitLabel(b.course.name, w, BAR_H);
+    const { lines, fontSize } = fitLabel(b.course.name, w, BAR_H, b.course.short);
     const lineH = fontSize * 1.15;
     const firstY = yTop + BAR_H / 2 - ((lines.length - 1) * lineH) / 2 + fontSize * 0.35;
     return (

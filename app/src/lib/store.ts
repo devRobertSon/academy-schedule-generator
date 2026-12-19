@@ -7,7 +7,7 @@ export interface StoreData {
   plans: Record<Track, TrackPlan>;
 }
 
-const KEY = 'asg.store.v12'; // v12: 영재학교·과학고 전용 특강(물리화학 사고력·천체·유전) 기간 (v11: 학교별 기본 과정)
+const KEY = 'asg.store.v13'; // v13: 특강 중순 단위 기간·'물화특강' 줄임말 (v12: 학교별 특강)
 
 function cloneCourse(c: Course): Course {
   return { ...c, schedule: c.schedule.map((s) => ({ ...s })), start: { ...c.start }, end: { ...c.end } };
