@@ -324,6 +324,8 @@ export default function RemainingRoadmap({
     ...hiddenCourses.map((c) => ({ c, seq: gyoSeqIndex(c) })).filter(({ c }) => {
       if (c.track === '공통' && c.subject === '수학') return MATH_LANES.indexOf(mathLaneOf(c)) < visibleLaneCount; // 아직 열지 않은 레인 제외
       if (c.track === '공통') return true;
+      // '전체' 특강 중 이 학교 전용(기간이 다른) 같은 이름 과정이 있으면 후보에서 뺀다 — 예: 영재학교·과학고의 천체/유전/물리화학 특강
+      if (c.track === '전체' && [...courses, ...hiddenCourses].some((x) => x.id !== c.id && x.track === track && x.name === c.name)) return false;
       return forTrack(c, track);
     }),
     // (B) 지난 진도의 교과, (C) 다른 학교 기본인 '전체' 특화, (D) 이미 끝난 특화 — 로드맵에 안 보이지만 넣을 수 있게

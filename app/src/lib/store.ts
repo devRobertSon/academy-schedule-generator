@@ -7,7 +7,7 @@ export interface StoreData {
   plans: Record<Track, TrackPlan>;
 }
 
-const KEY = 'asg.store.v11'; // v11: 창의력 수학 1단계 학교별 기간, 학교별 기본('전체'+defaultTracks) 탐구력 수학·중등심화과학(7~8월) (v10: 기간 재조정)
+const KEY = 'asg.store.v12'; // v12: 영재학교·과학고 전용 특강(물리화학 사고력·천체·유전) 기간 (v11: 학교별 기본 과정)
 
 function cloneCourse(c: Course): Course {
   return { ...c, schedule: c.schedule.map((s) => ({ ...s })), start: { ...c.start }, end: { ...c.end } };
