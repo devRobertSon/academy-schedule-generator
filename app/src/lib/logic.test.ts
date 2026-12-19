@@ -61,12 +61,18 @@ describe('남은 과목(remainingCourses) — 중2 9월 영재학교', () => {
   const rem = remainingCourses(courses, '영재학교', atIdx);
   const names = rem.map((e) => e.course.name);
 
-  it('완료된 창의수학 1단계·천체 특강은 제외되고, 예정인 유전 특강은 남는다', () => {
+  it('완료된 창의력 수학 1단계는 제외되고, 영재학교 특강(천체 8~9월 진행중·유전 10~11월 예정)은 남는다', () => {
     expect(courseStatus(byId('yj_chang1'), atIdx)).toBe('완료');
     expect(names).not.toContain('창의력 수학 1단계');
-    expect(names).not.toContain('천체 특강'); // 중2 7~8월 → 완료
-    expect(courseStatus(byId('yj_genetics'), atIdx)).toBe('예정'); // 중2 10~11월
+    expect(courseStatus(byId('yj_physchem_sp'), atIdx)).toBe('완료'); // 중2 7~8월
+    expect(courseStatus(byId('yj_astro_sp'), atIdx)).toBe('진행중'); // 중2 8~9월
+    expect(courseStatus(byId('yj_genetics_sp'), atIdx)).toBe('예정'); // 중2 10~11월
+    expect(names).toContain('천체 특강');
     expect(names).toContain('유전 특강');
+    // 과학고 전용 특강은 과학고 기간(물리화학 중3 1~2월, 천체 중3 3~4월, 유전 중3 5~6월)
+    expect(byId('sg_physchem_sp')).toMatchObject({ start: { grade: '중2', month: 1 }, end: { grade: '중2', month: 2 } });
+    expect(byId('sg_astro_sp')).toMatchObject({ start: { grade: '중3', month: 3 }, end: { grade: '중3', month: 4 } });
+    expect(byId('sg_genetics_sp')).toMatchObject({ start: { grade: '중3', month: 5 }, end: { grade: '중3', month: 6 } });
   });
   it('KMO 4과목이 모두 남는다', () => {
     expect(names).toEqual(expect.arrayContaining(['KMO 대수', 'KMO 기하', 'KMO 정수', 'KMO 조합']));
@@ -83,7 +89,7 @@ describe('남은 과목 — 중1 6월 영재학교(전 과정 남음)', () => {
     const expected = courses.filter(
       (c) => c.track === '영재학교' || (c.track === '전체' && !(c.defaultTracks && !c.defaultTracks.includes('영재학교')))
     ).length;
-    expect(expected).toBe(20); // 영재학교 10 + 전체 10(탐구력 수학·중등심화과학(7~8월)은 과학고 기본이라 제외)
+    expect(expected).toBe(23); // 영재학교 13(특강 3 포함) + 전체 10(탐구력 수학·중등심화과학(7~8월)은 과학고 기본이라 제외)
     const names = remainingCourses(courses, '영재학교', atIdx).map((e) => e.course.name);
     expect(names.length).toBe(expected);
     expect(names).not.toContain('탐구력 수학');
@@ -214,7 +220,8 @@ describe('월별 시간표(buildMonthlyTimetable) — 영재학교 중2 9월', (
   it('그 달 진행 중인 과정 + 그 달에 배치된 교과 블록이 들어간다', () => {
     const labels = tt.blocks.map((b) => b.label);
     expect(labels).toContain('KMO 대수');
-    expect(labels).not.toContain('천체 특강'); // 7~8월 → 끝남
+    expect(labels).toContain('천체 특강'); // 영재학교 천체 특강 중2 8~9월 → 9월 진행중
+    expect(labels).not.toContain('물리화학 사고력 특강'); // 중2 7~8월 → 끝남
     expect(labels).not.toContain('유전 특강'); // 10~11월 → 아직
     expect(labels).toContain('공통수학1');
     expect(labels).toContain('중3-1학기');
