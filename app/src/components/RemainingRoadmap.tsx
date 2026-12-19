@@ -61,35 +61,45 @@ interface FitLabel {
 }
 /**
  * 블록 안에 과목 이름 맞추기:
- * 1) 한 줄(13→10px) → 2) 두 줄로 나눠서(12→8px) → 3) 마지막 단어만(면접·면담 등, 11→8px)
+ * 1) 한 줄(13→10px) → 2) 두 줄로 나눠서(12→8px) → 3) 줄임말(과정의 short 또는 마지막 단어)
+ *    줄임말도 먼저 두 줄(예: '물화특강' → '물화'/'특강', 천체·유전 특강과 같은 크기)을 시도한 뒤 한 줄(11→8px)
  */
 export function fitLabel(name: string, w: number, h: number, shortName?: string): FitLabel {
   const avail = w - 8;
-  for (let fs = 13; fs >= 10; fs -= 0.5) {
-    if (estTextWidth(name, fs) <= avail) return { lines: [name], fontSize: fs, abbreviated: false };
-  }
-  // 두 줄: 공백 위치 중 두 줄 폭이 가장 고른 곳에서 나눔(공백이 없으면 가운데)
-  const splits: [string, string][] = [];
-  for (let i = 1; i < name.length; i++) {
-    if (name[i] === ' ') splits.push([name.slice(0, i), name.slice(i + 1)]);
-  }
-  if (splits.length === 0 && name.length >= 4) {
-    const mid = Math.ceil(name.length / 2);
-    splits.push([name.slice(0, mid), name.slice(mid)]);
-  }
-  if (splits.length > 0) {
+  /** 두 줄 나누기: 공백 위치 중 두 줄 폭이 가장 고른 곳(공백이 없으면 가운데), 12→8px */
+  const twoLines = (text: string): { lines: string[]; fontSize: number } | null => {
+    const splits: [string, string][] = [];
+    for (let i = 1; i < text.length; i++) {
+      if (text[i] === ' ') splits.push([text.slice(0, i), text.slice(i + 1)]);
+    }
+    if (splits.length === 0 && text.length >= 4) {
+      const mid = Math.ceil(text.length / 2);
+      splits.push([text.slice(0, mid), text.slice(mid)]);
+    }
+    if (splits.length === 0) return null;
     const best = splits.reduce((a, b) =>
       Math.max(estTextWidth(b[0], 10), estTextWidth(b[1], 10)) < Math.max(estTextWidth(a[0], 10), estTextWidth(a[1], 10)) ? b : a
     );
     for (let fs = 12; fs >= 8; fs -= 0.5) {
       if (fs * 1.15 * 2 <= h - 4 && estTextWidth(best[0], fs) <= avail && estTextWidth(best[1], fs) <= avail) {
-        return { lines: best, fontSize: fs, abbreviated: false };
+        return { lines: best, fontSize: fs };
       }
     }
+    return null;
+  };
+
+  for (let fs = 13; fs >= 10; fs -= 0.5) {
+    if (estTextWidth(name, fs) <= avail) return { lines: [name], fontSize: fs, abbreviated: false };
   }
+  const two = twoLines(name);
+  if (two) return { ...two, abbreviated: false };
   // 줄임말: 과정에 정한 줄임말(예: '물화특강') > 마지막 단어(예: '과학고 파이널 면접' → '면접')
   const words = name.trim().split(/\s+/);
   const short = shortName ?? (words.length > 1 ? words[words.length - 1] : name);
+  if (shortName) {
+    const twoShort = twoLines(shortName);
+    if (twoShort) return { ...twoShort, abbreviated: true };
+  }
   for (let fs = 11; fs >= 8; fs -= 0.5) {
     if (estTextWidth(short, fs) <= avail) return { lines: [short], fontSize: fs, abbreviated: true };
   }
