@@ -7,7 +7,7 @@ export interface StoreData {
   plans: Record<Track, TrackPlan>;
 }
 
-const KEY = 'asg.store.v10'; // v10: 기본 기간 재조정(창의력·KMO·파이널·특강 2달), 과학 교과 순서(물리→화학→통합→생명→지구), 고등 수학 5개월, 탐구력 수학 과학고 기본 (v9: 학습 트레이닝)
+const KEY = 'asg.store.v11'; // v11: 창의력 수학 1단계 학교별 기간, 학교별 기본('전체'+defaultTracks) 탐구력 수학·중등심화과학(7~8월) (v10: 기간 재조정)
 
 function cloneCourse(c: Course): Course {
   return { ...c, schedule: c.schedule.map((s) => ({ ...s })), start: { ...c.start }, end: { ...c.end } };

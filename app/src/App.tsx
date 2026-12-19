@@ -128,7 +128,7 @@ export default function App() {
   const mathProgress = info.mathIdx < 0 ? '없음' : MATH_GYO_SEQUENCE[info.mathIdx];
   const sciProgress = info.sciIdx < 0 ? '없음' : SCI_GYO_SEQUENCE[info.sciIdx];
   const today = new Date().toLocaleDateString('ko-KR');
-  const remaining = remainingCourses(visibleCourses, track, atIdx, shifts);
+  const remaining = remainingCourses(visibleCourses, track, atIdx, shifts, forced);
   const firstExam = journey.milestones[0];
 
   // ── 저장 / 불러오기 (JSON 파일) ─────────────────────────

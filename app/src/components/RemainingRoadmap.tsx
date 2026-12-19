@@ -20,12 +20,13 @@ import {
   posToEndYM,
   posToStartYM,
   startPos,
+  visibleForTrack,
   ymLabel,
 } from '../data/roadmap';
 
 /** 선택 블록의 시작/종료월 표기: '중2 3월', '중3 10월 중순' */
 const fmtYM = (ym: { grade: string; month: number; half?: boolean }) => `${ym.grade} ${ym.month}월${ym.half ? ' 중순' : ''}`;
-import { gyoLaneLayout, gyoSeqIndex, remainingCourses, shiftedRange } from '../lib/logic';
+import { courseStatus, gyoLaneLayout, gyoSeqIndex, remainingCourses, shiftedRange } from '../lib/logic';
 import { ConsultInfo } from './ConsultForm';
 import CourseEditPopup from './CourseEditPopup';
 
@@ -239,7 +240,7 @@ export default function RemainingRoadmap({
   const scaleOf = () => (svgRef.current ? svgRef.current.getBoundingClientRect().width / chartW : 1);
 
   // 특화 과정(목표 학교) — 과목별 레인
-  const rem = remainingCourses(courses, track, atIdx, shifts);
+  const rem = remainingCourses(courses, track, atIdx, shifts, forced);
   const specLanes = SPEC_SUBJECTS.map((subject) => ({
     subject,
     lane: stack(
@@ -303,30 +304,38 @@ export default function RemainingRoadmap({
   interface Addable {
     c: Course;
     seq: number;
-    /** 지난 진도의 교과 과정 → 넣으면 '다시 듣기'(forced) */
+    /** 이미 지난 과정(지난 진도의 교과, 끝난 특화) → 넣으면 오늘부터 기간만 유지해 '다시 듣기'(forced) */
     retake: boolean;
+    /** 넣을 때 forced 표시가 필요한가(다시 듣기 또는 다른 학교 기본인 '전체' 과정) */
+    needsForce: boolean;
   }
   const isPastGyo = (c: Course, seq: number) => {
     if (c.track !== '공통' || seq === -1) return false;
     if (c.subject === '수학') return mathLaneOf(c) === '교과' && seq < mathCurrent;
     return seq < sciCurrent;
   };
+  /** 다른 학교에서만 기본인 '전체' 과정(예: 영재학교에서 본 탐구력 수학) */
+  const isOtherTrackDefault = (c: Course) => c.track === '전체' && !!c.defaultTracks && !c.defaultTracks.includes(track);
+  /** 이미 끝난 특화 과정(예: 중2 8월 학생의 창의력 수학 1단계) */
+  const isDoneSpec = (c: Course) => c.track !== '공통' && visibleForTrack(c, track) && courseStatus(c, atIdx) === '완료';
   const hiddenIds = new Set(hiddenCourses.map((c) => c.id));
-  // '전체' 특화 중, 이 학교에 같은 이름의 전용 과정이 있으면(예: 과학고의 탐구력 수학) 후보에서 뺀다 — 중복 방지
-  const hasTrackTwin = (c: Course) =>
-    c.track === '전체' && [...courses, ...hiddenCourses].some((x) => x.id !== c.id && x.track === track && x.name === c.name);
   const addable: Addable[] = [
+    // (A) 접어 둔 과정
     ...hiddenCourses.map((c) => ({ c, seq: gyoSeqIndex(c) })).filter(({ c }) => {
       if (c.track === '공통' && c.subject === '수학') return MATH_LANES.indexOf(mathLaneOf(c)) < visibleLaneCount; // 아직 열지 않은 레인 제외
       if (c.track === '공통') return true;
-      return forTrack(c, track) && !hasTrackTwin(c);
+      return forTrack(c, track);
     }),
+    // (B) 지난 진도의 교과, (C) 다른 학교 기본인 '전체' 특화, (D) 이미 끝난 특화 — 로드맵에 안 보이지만 넣을 수 있게
     ...courses
       .filter((c) => !hiddenIds.has(c.id) && !forced.includes(c.id))
       .map((c) => ({ c, seq: gyoSeqIndex(c) }))
-      .filter(({ c, seq }) => isPastGyo(c, seq)),
+      .filter(({ c, seq }) => isPastGyo(c, seq) || isOtherTrackDefault(c) || isDoneSpec(c)),
   ]
-    .map(({ c, seq }) => ({ c, seq, retake: isPastGyo(c, seq) }))
+    .map(({ c, seq }) => {
+      const retake = isPastGyo(c, seq) || isDoneSpec(c);
+      return { c, seq, retake, needsForce: retake || isOtherTrackDefault(c) };
+    })
     .sort((a, b) => {
       const ga = groupOf(a.c).order;
       const gb = groupOf(b.c).order;
@@ -365,15 +374,18 @@ export default function RemainingRoadmap({
     ...sciLane.placed.map((b) => ({ b, top: sciLaneTop })),
   ];
 
-  /** 접힌 과목(또는 이미 지난 진도의 교과 과목)을 로드맵에 넣되, 지정한 위치(0.5월)에서 시작하도록 이 학생의 shift를 맞춘다 */
+  /**
+   * 추가 과목을 로드맵에 넣는다.
+   *  - 지정한 위치(끌어다 놓기)가 있으면 그 달부터, 없으면 순서상 자리(지난 과정은 오늘)부터
+   *  - 어떤 경우에도 로드맵 구간(오늘 ~ 로드맵 끝) 안에 보이도록 위치를 맞춘다 — 통합과학 뒤로 밀려 화면 밖으로 사라지지 않게
+   */
   const addAt = (id: string, pos?: number) => {
     const item = addable.find((a) => a.c.id === id);
     if (!item) return;
     const course = item.c;
     const wasHidden = hiddenCourses.some((c) => c.id === id);
     if (wasHidden) onShow(id);
-    if (item.retake) onForcedChange(id, true); // 지난 진도 다시 듣기
-    if (pos === undefined) return;
+    if (item.needsForce) onForcedChange(id, true); // 다시 듣기 / 다른 학교 기본 과정
     let base: number;
     let dur: number;
     if (course.track === '공통') {
@@ -389,9 +401,11 @@ export default function RemainingRoadmap({
       base = r.startIdx;
       dur = r.endIdx + 0.5 - r.startIdx;
     }
-    const want = Math.round(pos * 2) / 2;
-    const shift = clamp(want - base, atIdx - base, axisEnd + 1 - dur - base);
-    onShiftChange(id, shift);
+    // 목표 시작: 놓은 자리 > (끝난 특화는 오늘) > 순서상 자리
+    let target = pos !== undefined ? Math.round(pos * 2) / 2 : item.retake && course.track !== '공통' ? atIdx : base;
+    const latest = Math.max(atIdx, axisEnd + 1 - dur); // 로드맵 끝에 걸쳐서라도 보이는 가장 늦은 시작
+    target = clamp(target, atIdx, latest);
+    onShiftChange(id, target - base);
   };
 
   // 추가 과목 칩 끌기: 4px 이상 움직이면 드래그, 로드맵 위에서 놓으면 그 달에 넣고, 그냥 클릭이면 순서대로 넣는다

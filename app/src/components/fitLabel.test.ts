@@ -22,16 +22,20 @@ describe('defaultHiddenIds — 수학 교과는 공통수학2까지만 기본 �
     expect(deep.length).toBe(13);
     expect([...basic, ...deep].every((c) => hidden.has(c.id))).toBe(true);
   });
-  it('모든 학교 공통(전체) 특화 과정은 처음엔 전부 접혀 있다(추가 과목에서 끌어다 넣음)', () => {
+  it('모든 학교 공통(전체) 특화 과정은 처음엔 접혀 있다 — 학교별 기본(defaultTracks)이 있는 것만 예외', () => {
     const cs = defaultStore().courses;
     const hidden = new Set(defaultHiddenIds(cs));
     const all = cs.filter((c) => c.track === '전체');
     expect(all.map((c) => c.name)).toEqual([
       '창의력 수학 2단계', '탐구력 수학', '심화 수학 1', '심화 수학 2', '심화 수학 3',
       '학습 트레이닝 1', '학습 트레이닝 2', '학습 트레이닝 3',
-      '천체 특강', '유전 특강', '물리화학 사고력 특강',
+      '천체 특강', '유전 특강', '물리화학 사고력 특강', '중등심화과학 (중3 7~8월)',
     ]);
-    expect(all.every((c) => hidden.has(c.id))).toBe(true);
+    const plain = all.filter((c) => !c.defaultTracks);
+    const byTrack = all.filter((c) => c.defaultTracks);
+    expect(plain.every((c) => hidden.has(c.id))).toBe(true);
+    expect(byTrack.map((c) => c.name)).toEqual(['탐구력 수학', '중등심화과학 (중3 7~8월)']);
+    expect(byTrack.every((c) => !hidden.has(c.id))).toBe(true); // 숨김이 아니라 학교에 따라 visibleForTrack 이 판단
     // 영재학교 기본 로드맵 과정은 접히지 않는다
     expect(cs.filter((c) => c.track === '영재학교').some((c) => hidden.has(c.id))).toBe(false);
   });

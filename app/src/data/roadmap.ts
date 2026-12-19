@@ -136,16 +136,31 @@ export interface Course {
   teacher?: string; // 담당 선생님
   /** 공통(교과) 수학 과정이 놓이는 레인. 없으면 '교과' */
   lane?: MathLane;
-  /** true면 기본 로드맵에는 넣지 않고 '추가 과목'에 접어 둔다(예: 과학고 중3 7~8월 중등심화과학) */
+  /** true면 기본 로드맵에는 넣지 않고 '추가 과목'에 접어 둔다 */
   folded?: boolean;
+  /**
+   * track '전체' 과정용: 이 학교들을 고르면 기본 로드맵에 바로 표시되고, 다른 학교에서는 '추가 과목'(특화)에서 넣는다.
+   * 예: 탐구력 수학·중등심화과학(중3 7~8월)은 과학고 기본, 그 외 학교는 추가 과목
+   */
+  defaultTracks?: Track[];
+}
+
+/**
+ * 이 과정이 목표 학교 track 의 로드맵·시간표에 "기본으로" 들어가는가.
+ * '전체' 과정 중 defaultTracks 가 있는 것은 그 학교에서만 기본이고, 다른 학교에서는 학생이 추가(forced)했을 때만 들어간다.
+ */
+export function visibleForTrack(c: Course, track: Track, forced: string[] = []): boolean {
+  if (!forTrack(c, track)) return false;
+  if (c.track === '전체' && c.defaultTracks && !c.defaultTracks.includes(track)) return forced.includes(c.id);
+  return true;
 }
 export const mathLaneOf = (c: { lane?: MathLane }): MathLane => c.lane ?? '교과';
 
 /** 트랙별 특화/면접/통합과학 과정 (월 단위, 일정 고정) */
 export const TRACK_COURSES: Course[] = [
-  // 영재학교 · 수학 (창의력 수학 1단계 중1 6월~중2 6월, KMO 중2 7~12월, 파이널 수학 중3 1~6월[=중2 1월~중3 6월])
+  // 영재학교 · 수학 (창의력 수학 1단계 중1 7월~중2 6월, KMO 중2 7~12월, 파이널 수학 중3 1~6월[=중2 1월~중3 6월])
   { id: 'yj_chang1', name: '창의력 수학 1단계', track: '영재학교', subject: '수학', type: '영재학교입시',
-    start: { grade: '중1', month: 6 }, end: { grade: '중2', month: 6 }, schedule: [{ day: '월', start: '18:00', end: '20:00' }] },
+    start: { grade: '중1', month: 7 }, end: { grade: '중2', month: 6 }, schedule: [{ day: '월', start: '18:00', end: '20:00' }] },
   // KMO는 대수·기하·정수·조합 4과목으로 구성
   { id: 'yj_kmo_algebra', name: 'KMO 대수', track: '영재학교', subject: '수학', type: '영재학교입시',
     start: { grade: '중2', month: 7 }, end: { grade: '중2', month: 12 }, schedule: [{ day: '화', start: '18:00', end: '20:00' }] },
@@ -172,7 +187,7 @@ export const TRACK_COURSES: Course[] = [
   // 특화 수학 (창의력 수학 2단계 중3 1~6월[=중2 1월~중3 6월], 탐구력 수학 중3 3~8월 — 과학고는 기본 로드맵, 그 외는 추가 과목)
   { id: 'all_chang2', name: '창의력 수학 2단계', track: '전체', subject: '수학', type: '영재학교입시',
     start: { grade: '중2', month: 1 }, end: { grade: '중3', month: 6 }, schedule: defaultScheduleFor('수학', '월수', '18:00') },
-  { id: 'all_inquiry_math', name: '탐구력 수학', track: '전체', subject: '수학', type: '과학고입시',
+  { id: 'all_inquiry_math', name: '탐구력 수학', track: '전체', subject: '수학', type: '과학고입시', defaultTracks: ['과학고'],
     start: { grade: '중3', month: 3 }, end: { grade: '중3', month: 8 }, schedule: defaultScheduleFor('수학', '화목', '18:00') },
   { id: 'all_adv_math1', name: '심화 수학 1', track: '전체', subject: '수학', type: '영재학교입시',
     start: { grade: '중2', month: 3 }, end: { grade: '중2', month: 6 }, schedule: defaultScheduleFor('수학', '월수', '19:30') },
@@ -194,17 +209,15 @@ export const TRACK_COURSES: Course[] = [
     start: { grade: '중2', month: 10 }, end: { grade: '중2', month: 11 }, schedule: [{ day: '수', start: '18:00', end: '20:00' }] },
   { id: 'yj_phys_chem_review', name: '물리화학 사고력 특강', track: '전체', subject: '과학', type: '영재학교입시',
     start: { grade: '중3', month: 9 }, end: { grade: '중3', month: 10 }, schedule: [{ day: '일', start: '10:00', end: '13:00' }] },
-  // 과학고 · 수학 (창의력 수학 1단계 중1 6월~중2 6월, 2단계 중3 1~6월, 탐구력 수학 중3 3~8월은 과학고 기본 로드맵)
+  // 과학고 · 수학 (창의력 수학 1단계 중2 7월~중3 2월, 2단계 중3 1~6월. 탐구력 수학은 위 '전체' 과정이 과학고 기본)
   { id: 'sg_chang1', name: '창의력 수학 1단계', track: '과학고', subject: '수학', type: '과학고입시',
-    start: { grade: '중1', month: 6 }, end: { grade: '중2', month: 6 }, schedule: [{ day: '월', start: '17:00', end: '19:00' }] },
+    start: { grade: '중2', month: 7 }, end: { grade: '중2', month: 2 }, schedule: [{ day: '월', start: '17:00', end: '19:00' }] },
   { id: 'sg_chang2', name: '창의력 수학 2단계', track: '과학고', subject: '수학', type: '과학고입시',
     start: { grade: '중2', month: 1 }, end: { grade: '중3', month: 6 }, schedule: [{ day: '목', start: '17:00', end: '20:00' }] },
-  { id: 'sg_inquiry_math', name: '탐구력 수학', track: '과학고', subject: '수학', type: '과학고입시',
-    start: { grade: '중3', month: 3 }, end: { grade: '중3', month: 8 }, schedule: defaultScheduleFor('수학', '화목', '18:00') },
   { id: 'sg_hs_math_info_review', name: '고등수학 및 정보 총정리', track: '과학고', subject: '수학', type: '과학고내신',
     start: { grade: '중3', month: 12 }, end: { grade: '중3', month: 2 }, schedule: [{ day: '토', start: '15:00', end: '18:00' }] },
-  // 과학고 · 과학 (중등심화과학 중3 7~8월은 기본 로드맵엔 없고 추가 과목에서 넣음)
-  { id: 'sg_mid_adv_sci', name: '중등심화과학', track: '과학고', subject: '과학', type: '과학고입시', folded: true,
+  // 과학고 · 과학 (중3 7~8월 중등심화과학: 과학고는 기본 로드맵, 그 외 학교는 추가 과목의 특화 과학에서 넣음)
+  { id: 'sg_mid_adv_sci', name: '중등심화과학 (중3 7~8월)', track: '전체', subject: '과학', type: '과학고입시', defaultTracks: ['과학고'],
     start: { grade: '중3', month: 7 }, end: { grade: '중3', month: 8 }, schedule: [{ day: '수', start: '17:00', end: '19:00' }] },
   { id: 'sg_hs_sci_review', name: '고등과학 총정리', track: '과학고', subject: '과학', type: '과학고내신',
     start: { grade: '중3', month: 12 }, end: { grade: '중3', month: 2 }, schedule: [{ day: '일', start: '13:00', end: '16:00' }] },
@@ -258,7 +271,8 @@ export function defaultHiddenIds(courses: Course[]): string[] {
   const sciLast = SCI_GYO_SEQUENCE.indexOf(SCI_GYO_DEFAULT_LAST);
   return courses
     .filter((c) => {
-      if (c.folded) return true; // 과정 데이터에서 '접어 둠'으로 표시한 것(예: 과학고 중3 7~8월 중등심화과학)
+      if (c.folded) return true; // 과정 데이터에서 '접어 둠'으로 표시한 것
+      if (c.track === '전체' && c.defaultTracks) return false; // 학교에 따라 기본/추가가 갈리는 것은 visibleForTrack 이 판단
       if (c.track === '전체') return true; // 모든 학교 공통 특화(심화 수학·특강)는 처음엔 접어 둠 → 추가 과목에서 끌어다 넣음
       if (c.track !== '공통') return false;
       if (c.subject === '과학') return SCI_GYO_SEQUENCE.indexOf(c.name) > sciLast;

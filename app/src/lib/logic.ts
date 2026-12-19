@@ -13,10 +13,10 @@ import {
   Track,
   TrackPlan,
   endPos,
-  forTrack,
   gmIndex,
   mathLaneOf,
   startPos,
+  visibleForTrack,
 } from '../data/roadmap';
 
 export type Status = '완료' | '진행중' | '예정';
@@ -58,21 +58,26 @@ export interface RoadmapEntry {
   shift: number;
 }
 
-/** 목표 학교의 "남은 과목"(완료되지 않은 과정)을 시작 순으로 반환 */
+/**
+ * 목표 학교의 "남은 과목"(완료되지 않은 과정)을 시작 순으로 반환.
+ * forced: 학생이 추가 과목에서 직접 넣은 과정 id — 다른 학교 기본인 '전체' 과정이나 이미 끝난 과정도 포함시킨다
+ * (끝난 과정은 shift 로 오늘 이후로 옮겨져 있어야 '진행중/예정'이 된다).
+ */
 export function remainingCourses(
   courses: Course[],
   track: Track,
   atIdx: number,
-  shifts: Record<string, number> = {}
+  shifts: Record<string, number> = {},
+  forced: string[] = []
 ): RoadmapEntry[] {
   return courses
-    .filter((c) => forTrack(c, track))
+    .filter((c) => visibleForTrack(c, track, forced))
     .map((c) => {
       const shift = shifts[c.id] ?? 0;
       const { startIdx, endIdx } = shiftedRange(c, shift);
       return { course: c, status: statusFromIdx(startIdx, endIdx, atIdx), startIdx, endIdx, shift };
     })
-    .filter((e) => e.status !== '완료')
+    .filter((e) => e.status !== '완료' || forced.includes(e.course.id))
     .sort((a, b) => a.startIdx - b.startIdx || a.course.name.localeCompare(b.course.name));
 }
 
@@ -229,7 +234,7 @@ export function buildMonthlyTimetable(
   for (const c of courses) {
     let range: { startIdx: number; endIdx: number } | undefined;
     if (c.track === '공통') range = gyoRange.get(c.id);
-    else if (forTrack(c, track)) range = shiftedRange(c, shifts[c.id] ?? 0);
+    else if (visibleForTrack(c, track, progress.forced ?? [])) range = shiftedRange(c, shifts[c.id] ?? 0);
     if (!range) continue;
     if (range.startIdx > viewIdx + 0.5 || range.endIdx < viewIdx) continue; // 이 달과 안 겹침
     c.schedule.forEach((base, i) => {
@@ -275,7 +280,7 @@ export function journeySummary(
   const currentPhase = phases.find((p) => startPos(p.start) <= atIdx + 0.5 && endPos(p.end) - 0.5 >= atIdx);
   const nextPhase = phases.find((p) => startPos(p.start) > atIdx + 0.5);
 
-  const rem = remainingCourses(courses, track, atIdx, shifts);
+  const rem = remainingCourses(courses, track, atIdx, shifts, progress.forced ?? []);
   const nowSpec = rem.filter((e) => e.status === '진행중').map((e) => e.course.name);
   const gyoNow = [
     ...gyoLaneLayout(courses, '수학', progress.mathCurrent, atIdx, shifts, undefined, progress.forced),

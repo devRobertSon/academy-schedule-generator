@@ -78,12 +78,32 @@ describe('남은 과목(remainingCourses) — 중2 9월 영재학교', () => {
 });
 
 describe('남은 과목 — 중1 6월 영재학교(전 과정 남음)', () => {
-  it('영재학교 과정 + 모든 학교 공통(전체) 특화가 모두 남는다', () => {
+  it('영재학교 과정 + 모든 학교 공통(전체) 특화가 모두 남는다 (다른 학교 기본인 전체 과정은 제외)', () => {
     const atIdx = nowIndex('중1', 6);
-    const expected = courses.filter((c) => c.track === '영재학교' || c.track === '전체').length;
-    expect(expected).toBe(21); // 영재학교 10 + 전체 11(창의력 수학 2단계·탐구력 수학·심화 수학 1~3·학습 트레이닝 1~3·천체·유전·물리화학 사고력 특강)
-    expect(remainingCourses(courses, '영재학교', atIdx).length).toBe(expected);
-    expect(remainingCourses(courses, '과학고', atIdx).map((e) => e.course.name)).toContain('심화 수학 1'); // 전체는 어느 학교에서도
+    const expected = courses.filter(
+      (c) => c.track === '영재학교' || (c.track === '전체' && !(c.defaultTracks && !c.defaultTracks.includes('영재학교')))
+    ).length;
+    expect(expected).toBe(20); // 영재학교 10 + 전체 10(탐구력 수학·중등심화과학(7~8월)은 과학고 기본이라 제외)
+    const names = remainingCourses(courses, '영재학교', atIdx).map((e) => e.course.name);
+    expect(names.length).toBe(expected);
+    expect(names).not.toContain('탐구력 수학');
+    // 과학고에서는 탐구력 수학·중등심화과학(7~8월)이 기본으로 들어가고, 전체 과정(심화 수학 1)도 들어간다
+    const sg = remainingCourses(courses, '과학고', atIdx).map((e) => e.course.name);
+    expect(sg).toContain('탐구력 수학');
+    expect(sg).toContain('중등심화과학 (중3 7~8월)');
+    expect(sg).toContain('심화 수학 1');
+    // 영재학교에서도 forced 로 넣으면 들어간다
+    expect(remainingCourses(courses, '영재학교', atIdx, {}, ['all_inquiry_math']).map((e) => e.course.name)).toContain('탐구력 수학');
+  });
+  it('끝난 특화 과정도 forced 로 넣고 오늘로 옮기면 남은 과목에 들어간다 (중2 8월의 창의력 수학 1단계)', () => {
+    const atIdx = nowIndex('중2', 8);
+    const c = byId('yj_chang1'); // 중1 7월~중2 6월 → 중2 8월엔 완료
+    expect(remainingCourses(courses, '영재학교', atIdx).map((e) => e.course.id)).not.toContain('yj_chang1');
+    const base = shiftedRange(c, 0).startIdx;
+    const r = remainingCourses(courses, '영재학교', atIdx, { yj_chang1: atIdx - base }, ['yj_chang1']).find((e) => e.course.id === 'yj_chang1')!;
+    expect(r.startIdx).toBe(atIdx); // 오늘부터, 기간은 그대로 12개월
+    expect(r.endIdx + 0.5 - r.startIdx).toBe(12);
+    expect(r.status).toBe('진행중');
   });
   it('파이널 수학·과학은 중3 6월에, KMO는 중2 12월에 끝나고, 파이널 면접은 중3 7월 한 달', () => {
     for (const id of ['yj_final_math', 'yj_final_sci']) {
